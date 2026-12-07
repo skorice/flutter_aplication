@@ -250,12 +250,17 @@ class _AuthPageState extends State<AuthPage> {
         password: fbPassword.text.trim(),
       );
 
+      // Сохраняем пользователя в Firestore, если его там ещё нет
+      if (result.user != null) {
+        await saveFirebaseUser(result.user!);
+      }
+
       setState(() {
         fbUser = result.user;
         fbStatus = 'Вы успешно вошли';
       });
 
-      loadFirebaseUsers();
+      await loadFirebaseUsers();
     } catch (e) {
       setState(() {
         fbStatus = 'Ошибка: $e';
@@ -327,7 +332,7 @@ class _AuthPageState extends State<AuthPage> {
     });
   }
 
- // Освобождаем контроллеры
+  // Освобождаем контроллеры
   @override
   void dispose() {
     supName.dispose();
