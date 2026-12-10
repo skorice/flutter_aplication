@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,7 +10,7 @@ void main() async {
   // Подключаем Supabase
   await Supabase.initialize(
     url: 'https://jelbapbjxzuqeimkwsen.supabase.co',
-    publishableKey: 'sb_publishable_87_6sK-L0b_UYb8mgZ3gUA_10nybPdv',
+    publishableKey: 'sb_publishable_87_6sK-L0b_UYb8mgZ3gUA_10nybP',
   );
 
   // Подключаем Firebase
@@ -260,6 +259,11 @@ class _AuthPageState extends State<AuthPage> {
         fbStatus = 'Вы успешно вошли';
       });
 
+      // Показываем уведомление после успешного входа
+      if (result.user != null) {
+        showFirebaseLoginNotification(result.user!, 'Email');
+      }
+
       await loadFirebaseUsers();
     } catch (e) {
       setState(() {
@@ -271,7 +275,11 @@ class _AuthPageState extends State<AuthPage> {
   // Вход через Google или GitHub в Firebase
   Future<void> firebaseSocialLogin(String provider) async {
     try {
+      String providerName = 'GitHub';
+
       if (provider == 'google') {
+        providerName = 'Google';
+
         await firebaseAuth.signInWithPopup(
           fb.GoogleAuthProvider(),
         );
@@ -285,13 +293,111 @@ class _AuthPageState extends State<AuthPage> {
 
       if (fbUser != null) {
         await saveFirebaseUser(fbUser!);
-        loadFirebaseUsers();
+
+        setState(() {
+          fbStatus = 'Вы успешно вошли';
+        });
+
+        // Показываем уведомление после входа через Google или GitHub
+        showFirebaseLoginNotification(fbUser!, providerName);
+
+        await loadFirebaseUsers();
       }
     } catch (e) {
       setState(() {
         fbStatus = 'Ошибка: $e';
       });
     }
+  }
+
+  // Уведомление об успешном входе в Firebase
+  void showFirebaseLoginNotification(fb.User user, String providerName) {
+    final name = user.displayName?.isNotEmpty == true
+        ? user.displayName!
+        : 'Пользователь';
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFF252A33),
+          duration: const Duration(seconds: 4),
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          content: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF367D60),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 25,
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'ВХОД ВЫПОЛНЕН',
+                      style: TextStyle(
+                        color: Color(0xFF9AD9B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
+                    ),
+
+                    const SizedBox(height: 3),
+
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    Text(
+                      '${user.email ?? ''} • $providerName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFBFC5CE),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          action: SnackBarAction(
+            label: 'OK',
+            textColor: const Color(0xFF9AD9B8),
+            onPressed: () {},
+          ),
+        ),
+      );
   }
 
   // Сохранение пользователя в Firestore
